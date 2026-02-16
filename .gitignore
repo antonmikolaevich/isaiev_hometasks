@@ -1,8 +1,32 @@
+# IDE
 .idea
 .vscode
 
+# Dependencies
 node_modules
 
+# Test Results and Reports
 allure-report
+allure-results
+test-results
+screenshots
+*.log
 
+# ChromeDriver Downloads
+chromedriver/
+
+# Environment Variables
 .env
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+dist/
+build/
+
+# Temporary files
+*.tmp
+*.swp
+*~
