@@ -1,54 +1,33 @@
 import "dotenv/config";
 import { CalculatorPage } from "../../pageObject/calculator_page";
-const chai = require('chai');
 
 const calculatorPage = new CalculatorPage();
-
-const okCookieButton = process.env['LOCALE'] === 'en' ? 'OK, got it' : 'OK';
+const COOKIE_BUTTON_TEXT = process.env['LOCALE'] === 'en' ? 'OK, got it' : 'OK';
+const EXPECTED_COST = '$417.30';
 
 describe('Cloud Calculator', () => {
   before(async () => {
-    // @ts-ignore
     await calculatorPage.open();
-    const okButton = await $(`//*[text()="${okCookieButton}"]`);
-    await okButton.click();
+    await calculatorPage.handleCookieConsent(COOKIE_BUTTON_TEXT);
   });
 
   it('Should be able to add new entities into the calculator', async () => {
-    console.log('First test');
-
-    // @ts-ignore
     await calculatorPage.open();
+    await calculatorPage.verifyOnCalculatorPage();
 
-    const url = await browser.getUrl();
-    chai.expect(url).to.be.equal(browser.config.baseUrl + '/products/calculator');
+    await calculatorPage.clickAddToEstimate();
 
-    await expect(calculatorPage.addEstimateButton()).toBeDisplayed();
+    await calculatorPage.waitForEstimationModal();
+    await calculatorPage.verifyEstimationModalDisplayed();
 
-    const addEstimateButton = await calculatorPage.addEstimateButton();
-    addEstimateButton.click();
+    await calculatorPage.selectComputeEngine();
 
-    const addEstimationModalWindow = await calculatorPage.addEstimationModalWindow();
-
-    await browser.pause(150);
-    chai.expect(await addEstimationModalWindow.isDisplayed()).to.be.true;
-
-    const computeEngineElement = await $('//h2[text()="Compute Engine"]');
-    await computeEngineElement.click();
-
-    await expect(calculatorPage.configurationBlock()).toBeDisplayed();
+    await calculatorPage.waitForConfigurationSection();
+    await calculatorPage.verifyConfigurationSectionDisplayed();
   });
 
-  it("Should be able to add two new instances", async () => {
-    console.log(`Second test`);
-
-    $('.QiFlid [aria-label="Increment"] .wX4xVc-Bz112c-RLmnJb').then(addNewInstanceButton => {
-      for (let i = 0; i <= 2; i++) {
-        addNewInstanceButton.click();
-      }
-    });
-
-    const threeInstancesCostUSD = '$417.30';
-    await expect($('.egBpsb .MyvX5d.D0aEmf')).toHaveText(threeInstancesCostUSD);
+  it('Should be able to add two new instances and verify cost', async () => {
+    await calculatorPage.incrementInstances(2);
+    await calculatorPage.verifyCostDisplayed(EXPECTED_COST);
   });
 });
