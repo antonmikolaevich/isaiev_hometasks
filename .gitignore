@@ -6,10 +6,9 @@
 node_modules
 
 # Test Results and Reports
-allure-report
-allure-results
-test-results
-screenshots
+test-results/
+playwright-report/
+screenshots/
 *.log
 
 # ChromeDriver Downloads

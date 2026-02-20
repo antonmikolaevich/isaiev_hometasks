@@ -1,7 +1,16 @@
+import { Page } from '@playwright/test';
+
 export class BasePage {
-  constructor(private readonly url: string) {}
+  constructor(
+    protected readonly page: Page,
+    private readonly url: string
+  ) {}
 
   async open(): Promise<void> {
-    await browser.url(this.url);
+    await this.page.goto(this.url);
+  }
+
+  async getUrl(): Promise<string> {
+    return this.page.url();
   }
 }

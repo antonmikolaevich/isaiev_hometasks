@@ -1,105 +1,94 @@
+import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export class CalculatorPage extends BasePage {
-  constructor() {
-    super('/products/calculator');
+  // Locators - Playwright locators are lazy and don't need await
+  private readonly addToEstimateButton: Locator;
+  private readonly estimationModal: Locator;
+  private readonly computeEngineOption: Locator;
+  private readonly configurationSection: Locator;
+  private readonly incrementButton: Locator;
+  private readonly costDisplay: Locator;
+
+  constructor(page: Page) {
+    super(page, '/products/calculator');
+
+    // Initialize locators using Playwright's best practices
+    // Use .first() to handle multiple matching elements
+    this.addToEstimateButton = page.locator('span', { hasText: 'Add to estimate' }).first();
+    this.estimationModal = page.locator('[aria-label="Add to this estimate"]');
+    this.computeEngineOption = page.locator('h2', { hasText: 'Compute Engine' });
+    // Use semantic text-based selector instead of brittle class names
+    this.configurationSection = page.locator('text=Instances configuration');
+    // Find increment button near "Number of instances" - use simpler selector
+    this.incrementButton = page.locator('button[aria-label="Increment"]').first();
+    this.costDisplay = page.locator('div.egBpsb > span').first();
   }
 
-  // Locators (removed unused welcomeElements)
-
-  private addToEstimateButton() {
-    return $('//span[text()="Add to estimate"]');
-  }
-
-  private estimationModal() {
-    return $('[aria-label="Add to this estimate"]');
-  }
-
-  private computeEngineOption() {
-    return $('//h2[text()="Compute Engine"]');
-  }
-
-  private configurationSection() {
-    return $('span.U4lDT');
-  }
-
-  private incrementButton() {
-    return $('.QiFlid [aria-label="Increment"] .wX4xVc-Bz112c-RLmnJb');
-  }
-
-  private costDisplay() {
-    return $('//div[@class="egBpsb"]/child::span[1]');
-  }
-
-  // Actions
+  // Actions - Playwright auto-waits, no explicit waits needed
   async clickAddToEstimate(): Promise<void> {
-    const button = await this.addToEstimateButton();
-    await button.waitForDisplayed({ timeout: 10000 });
-    await button.waitForClickable();
-    await button.click();
+    await this.addToEstimateButton.click();
   }
 
   async waitForEstimationModal(): Promise<void> {
-    const modal = await this.estimationModal();
-    await modal.waitForDisplayed({ timeout: 10000 });
+    await this.estimationModal.waitFor({ state: 'visible' });
   }
 
   async selectComputeEngine(): Promise<void> {
-    const option = await this.computeEngineOption();
-    await option.waitForDisplayed({ timeout: 10000 });
-    await option.waitForClickable();
-    await option.click();
+    await this.computeEngineOption.click();
   }
 
   async waitForConfigurationSection(): Promise<void> {
-    const section = await this.configurationSection();
-    await section.waitForDisplayed({ timeout: 10000 });
+    await this.configurationSection.waitFor({ state: 'visible' });
   }
 
   async incrementInstances(count: number): Promise<void> {
-    const button = await this.incrementButton();
-    await button.waitForClickable({ timeout: 10000 });
     for (let i = 0; i < count; i++) {
-      await button.click();
-      await browser.pause(500); // Small pause between clicks for UI to update
+      await this.incrementButton.click();
+      // Playwright handles waits automatically, but small delay for UI update
+      await this.page.waitForTimeout(300);
     }
   }
 
   async getCostText(): Promise<string> {
-    const cost = await this.costDisplay();
-    await cost.waitForDisplayed({ timeout: 10000 });
-    return await cost.getText();
+    return await this.costDisplay.textContent() ?? '';
   }
 
-  // Assertions
+  async waitForCostToLoad(): Promise<void> {
+    // Wait for cost to change from "--" to actual price
+    await expect(this.costDisplay).not.toHaveText('--', { timeout: 15000 });
+    // Wait for cost to match price format
+    await expect(this.costDisplay).toHaveText(/\$\d+\.\d+/, { timeout: 15000 });
+  }
+
+  // Assertions using Playwright's expect
   async verifyOnCalculatorPage(): Promise<void> {
-    const url = await browser.getUrl();
+    const url = await this.getUrl();
     expect(url).toContain('/products/calculator');
   }
 
   async verifyEstimationModalDisplayed(): Promise<void> {
-    const modal = await this.estimationModal();
-    await expect(modal).toBeDisplayed();
+    await expect(this.estimationModal).toBeVisible();
   }
 
   async verifyConfigurationSectionDisplayed(): Promise<void> {
-    const section = await this.configurationSection();
-    await expect(section).toBeDisplayed();
+    await expect(this.configurationSection).toBeVisible();
   }
 
   async verifyCostDisplayed(expectedCost: string): Promise<void> {
-    const cost = await this.costDisplay();
-    await expect(cost).toHaveText(expectedCost);
+    await expect(this.costDisplay).toHaveText(expectedCost);
   }
 
   async handleCookieConsent(buttonText: string): Promise<void> {
     try {
-      const cookieButton = await $(`//*[text()="${buttonText}"]`);
-      if (await cookieButton.isExisting()) {
+      const cookieButton = this.page.locator(`//*[text()="${buttonText}"]`);
+      // Check if element exists with timeout
+      const isVisible = await cookieButton.isVisible({ timeout: 3000 });
+      if (isVisible) {
         await cookieButton.click();
       }
     } catch (error) {
-      // Cookie consent not found or already accepted
+      // Cookie consent not found or already accepted - continue
     }
   }
 }
